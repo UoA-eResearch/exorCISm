@@ -12,6 +12,11 @@ requires-python = ">=3.12"
 
 [dependency-groups]
 dev = [
-  "ansible-core>=2.21",
-  "ansible-lint>=26.10.1",
+  "ansible-core>=2.21.7",
+  "ansible-lint>=26.11.1",
 ]
+
+# uv writes the prerelease mode into uv.lock. Setting it here rather than in a
+# personal uv.toml means a workstation and Dependabot write the same lockfile.
+[tool.uv]
+prerelease = "disallow"
