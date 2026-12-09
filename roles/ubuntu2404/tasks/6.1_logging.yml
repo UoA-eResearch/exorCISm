@@ -34,6 +34,55 @@
   notify: Restart journald
   tags: 6.1_logging
 
+# The sweep further down fixes the files that exist now. These two fix what
+# recreates them: logrotate, which gives each rotated log the mode on its
+# create line, and sysstat, which writes its daily files under its own umask.
+# Without them the files return at 0644 after the next rotation.
+#
+# The wtmp, btmp and lastlog configurations are excluded for the same reason
+# the sweep excludes those files.
+- name: 6.1.3.1 Find logrotate configurations that set a mode
+  ansible.builtin.find:
+    paths: /etc/logrotate.d
+    file_type: file
+    excludes:
+      - wtmp*
+      - btmp*
+      - lastlog*
+    contains: '^[ \t]*create[ \t]+[0-7]'
+  register: exorcism_logrotate_configs
+  tags: 6.1_logging
+
+# The regexp matches a mode carrying a bit the control forbids, the same set
+# as the sweep's -perm /137: owner execute, group write or execute, or
+# anything for other. Such a mode becomes 0640, as the sweep does. The
+# replacement is \g<1> rather than \1, which would read as group 10.
+- name: 6.1.3.1 Ensure logrotate recreates logfiles no wider than 0640
+  ansible.builtin.replace:
+    path: "{{ item.path }}"
+    regexp: '^([ \t]*create[ \t]+)0?(?:[1357][0-7]{2}|[0-7][1235-7][0-7]|[0-7]{2}[1-7])(?=[ \t]|$)'
+    replace: '\g<1>0640'
+  loop: "{{ exorcism_logrotate_configs.files }}"
+  loop_control:
+    label: "{{ item.path }}"
+  tags: 6.1_logging
+
+- name: 6.1.3.1 Check for the sysstat configuration
+  ansible.builtin.stat:
+    path: /etc/sysstat/sysstat
+  register: exorcism_sysstat_config
+  tags: 6.1_logging
+
+# Replaces only a umask that leaves group write or any access for other, such
+# as Ubuntu's 0022, so a stricter one such as 0077 is kept
+- name: 6.1.3.1 Ensure sysstat creates its logfiles no wider than 0640
+  ansible.builtin.replace:
+    path: /etc/sysstat/sysstat
+    regexp: '^([ \t]*UMASK=)0?[0-7](?:[0145][0-7]|[0-7][0-6])(?=[ \t]*$)'
+    replace: '\g<1>0027'
+  when: exorcism_sysstat_config.stat.exists
+  tags: 6.1_logging
+
 # Stat first so the label below can name the mode each directory is coming
 # from, the same way the file loop further down does
 - name: 6.1.3.1 Read the current log directory permissions

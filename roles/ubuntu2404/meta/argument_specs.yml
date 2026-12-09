@@ -411,6 +411,15 @@ argument_specs:
         default: true
         description: Apply section 5.2, which configures sudo logging and restricts su.
 
+      exorcism_sudoers_dropin:
+        type: bool
+        default: true
+        description:
+          - Write /etc/sudoers.d/90-sudo, which sets use_pty and a sudo log file for 5.2.2 and 5.2.3.
+          - Set false where another tool manages /etc/sudoers.d and removes files it did not write, as Puppet's sudo module does.
+          - That tool must then set use_pty and logfile itself.
+          - su is restricted either way, because 5.2.7 is configured in /etc/pam.d/su.
+
       exorcism_su_group:
         type: str
         default: sugroup
