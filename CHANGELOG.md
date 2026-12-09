@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.7.0 - 2026-12-09
+
+### Added
+
+- Allow restricting su where another tool manages the sudoers drop-in directory
+
+### Changed
+
+- Create any missing directory on root's path, not only the snap one
+
+### Fixed
+
+- Stop rotated logs and sysstat files coming back readable by every user
+
 ## 0.6.0 - 2026-11-04
 
 ### Added
