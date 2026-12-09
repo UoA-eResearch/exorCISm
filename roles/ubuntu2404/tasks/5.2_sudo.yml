@@ -13,6 +13,7 @@
     mode: "0440"
     force: true
     validate: visudo -cf %s
+  when: exorcism_sudoers_dropin
   tags: 5.2_sudo
 
 - name: 5.2.7 Ensure access to the su command is restricted (create group)

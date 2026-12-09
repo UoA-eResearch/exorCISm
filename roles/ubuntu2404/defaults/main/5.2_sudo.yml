@@ -1,3 +1,6 @@
 ---
 # Group whose members may use su, enforced via pam_wheel. CIS expects it empty
 exorcism_su_group: sugroup
+
+# Write the sudo defaults to /etc/sudoers.d/90-sudo. false leaves sudoers to another tool
+exorcism_sudoers_dropin: true

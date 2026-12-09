@@ -81,6 +81,7 @@ Every variable is optional. Running the role with none set still hardens the hos
 | `exorcism_banner_text` | the CIS warning | Your compliance scanner compares the login banners against its own text, as Tenable does, or the site has its own wording |
 | `exorcism_cron_allow_extra_users` | `[]` | Users other than root need `crontab`. Without this only root can edit a crontab, although jobs root installs for a user still run |
 | `exorcism_restrict_motd_files` | `true` | You want to keep Ubuntu's dynamic message of the day. Set `false` |
+| `exorcism_sudoers_dropin` | `true` | Another tool manages `/etc/sudoers.d` and removes files it did not write, as Puppet's sudo module does. Set `false`, and have that tool set `use_pty` and a sudo log file. su stays restricted |
 
 For a worked example covering these in context, see [playbooks/ubuntu2404_example.yml](playbooks/ubuntu2404_example.yml). For the complete reference of every variable, with types, defaults and permitted values, run `ansible-doc -t role uoa_eresearch.exorcism.ubuntu2404`.
 
