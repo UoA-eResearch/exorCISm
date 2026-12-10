@@ -34,10 +34,11 @@
   notify: Restart journald
   tags: 6.1_logging
 
-# The sweep further down fixes the files that exist now. These two fix what
+# The sweep further down fixes the files that exist now. These three fix what
 # recreates them: logrotate, which gives each rotated log the mode on its
-# create line, and sysstat, which writes its daily files under its own umask.
-# Without them the files return at 0644 after the next rotation.
+# create line, sysstat, which writes its daily files under its own umask, and
+# apt, which resets its own logs on every run. Without them the files return
+# at 0644 after the next rotation or package change.
 #
 # The wtmp, btmp and lastlog configurations are excluded for the same reason
 # the sweep excludes those files.
@@ -81,6 +82,20 @@
     regexp: '^([ \t]*UMASK=)0?[0-7](?:[0145][0-7]|[0-7][0-6])(?=[ \t]*$)'
     replace: '\g<1>0027'
   when: exorcism_sysstat_config.stat.exists
+  tags: 6.1_logging
+
+# apt sets history.log to 0644 whenever it opens it and writes eipp.log.xz
+# afresh, so the sweep alone holds only until the next package change, which
+# on most hosts is the next daily unattended upgrade. The hook tightens both
+# after every dpkg run, unattended upgrades included. It runs after apt has
+# already reset the mode, so it cannot keep a mode tighter than 0640.
+- name: 6.1.3.1 Ensure apt does not leave its logfiles wider than 0640
+  ansible.builtin.copy:
+    src: 90-exorcism-logfiles
+    dest: /etc/apt/apt.conf.d/90-exorcism-logfiles
+    owner: root
+    group: root
+    mode: "0644"
   tags: 6.1_logging
 
 # Stat first so the label below can name the mode each directory is coming
