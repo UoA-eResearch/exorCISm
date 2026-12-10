@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0 - 2026-12-11
+
+### Fixed
+
+- Stop apt's history and planner logs coming back readable by every user after each package change
+
 ## 0.7.0 - 2026-12-09
 
 ### Added
