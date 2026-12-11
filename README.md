@@ -21,7 +21,7 @@ ansible-galaxy collection install git+https://github.com/UoA-eResearch/exorCISm.
 That tracks the default branch. Pin to a release instead, so an upstream change cannot alter what a host gets on the next run.
 
 ```sh
-ansible-galaxy collection install git+https://github.com/UoA-eResearch/exorCISm.git,v0.7.0
+ansible-galaxy collection install git+https://github.com/UoA-eResearch/exorCISm.git,v0.8.0
 ```
 
 To pin it in a project, put the same reference in `requirements.yml` and install with `ansible-galaxy collection install -r requirements.yml`.
@@ -30,7 +30,7 @@ To pin it in a project, put the same reference in `requirements.yml` and install
 collections:
   - name: https://github.com/UoA-eResearch/exorCISm.git
     type: git
-    version: v0.7.0
+    version: v0.8.0
 ```
 
 ## Quick start

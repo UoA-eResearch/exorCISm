@@ -31,11 +31,11 @@ test: build ## Dry run the role in a throwaway Ubuntu 24.04 container
 	@rm -rf $(COLLECTIONS_DIR)
 	# Name the tarball rather than glob it, because dist/ keeps every version
 	# ever built and a glob asks galaxy to resolve all of them at once.
-	# Pass --force, because galaxy resolves "already installed" against the configured
-	# collections path as well as -p, so a copy in ~/.ansible makes this a no-op
-	# and the playbook is then not found.
+	# Pass --force to both, because galaxy resolves "already installed" against the
+	# configured collections path as well as -p, so a copy in ~/.ansible makes either
+	# a no-op and the playbook or the docker connection plugin is then not found.
 	$(UV_ANSIBLE) ansible-galaxy collection install $(TARBALL) -p $(COLLECTIONS_DIR) --force
-	$(UV_ANSIBLE) ansible-galaxy collection install community.docker -p $(COLLECTIONS_DIR)
+	$(UV_ANSIBLE) ansible-galaxy collection install community.docker -p $(COLLECTIONS_DIR) --force
 	docker build --quiet --tag $(CONTAINER) tests
 	-@docker rm --force $(CONTAINER) >/dev/null 2>&1
 	docker run --detach --name $(CONTAINER) --privileged --cgroupns=host \
