@@ -1,0 +1,51 @@
+---
+- name: 1.2.1.12-1.2.1.15 Ensure APT refuses insecure, weak and outdated repositories
+  ansible.builtin.copy:
+    src: 99-exorcism-apt
+    dest: /etc/apt/apt.conf.d/99-exorcism-apt
+    owner: root
+    group: root
+    mode: "0644"
+    force: true
+  tags: 1.2_apt
+
+# Only the first URI on each line is rewritten, which is the one the audit
+# reads. Comments and disabled lines are left alone.
+- name: 1.2.1.10 Check whether /etc/apt/sources.list exists
+  ansible.builtin.stat:
+    path: /etc/apt/sources.list
+  register: exorcism_apt_sources_list
+  when: exorcism_apt_https
+  tags: 1.2_apt
+
+- name: 1.2.1.10 Ensure repositories are set to https in /etc/apt/sources.list
+  ansible.builtin.replace:
+    path: /etc/apt/sources.list
+    regexp: '^(\s*deb(?:-src)?\s+(?:\[[^\]]*\]\s+)?)http://'
+    replace: '\1https://'
+  when:
+    - exorcism_apt_https
+    - exorcism_apt_sources_list.stat.exists
+  tags: 1.2_apt
+
+- name: 1.2.1.11 Find repository files in /etc/apt/sources.list.d
+  ansible.builtin.find:
+    paths: /etc/apt/sources.list.d
+    patterns: ["*.list", "*.sources"]
+    file_type: file
+  register: exorcism_apt_source_files
+  when: exorcism_apt_https
+  tags: 1.2_apt
+
+- name: 1.2.1.11 Ensure repositories are set to https in /etc/apt/sources.list.d directory
+  ansible.builtin.replace:
+    path: "{{ item.path }}"
+    regexp: >-
+      {{ '^(\s*URIs:\s+)http://' if item.path is search('\.sources$')
+         else '^(\s*deb(?:-src)?\s+(?:\[[^\]]*\]\s+)?)http://' }}
+    replace: '\1https://'
+  loop: "{{ exorcism_apt_source_files.files | default([]) }}"
+  loop_control:
+    label: "{{ item.path }}"
+  when: exorcism_apt_https
+  tags: 1.2_apt

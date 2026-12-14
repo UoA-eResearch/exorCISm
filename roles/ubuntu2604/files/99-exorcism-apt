@@ -1,0 +1,14 @@
+// APT reads apt.conf.d in lexical order and the last value wins, so this file
+// sorts last to override any earlier setting.
+
+// 1.2.1.12 Ensure AllowInsecureRepositories is configured
+Acquire::AllowInsecureRepositories "0";
+
+// 1.2.1.13 Ensure AllowWeakRepositories is configured
+Acquire::AllowWeakRepositories "0";
+
+// 1.2.1.14 Ensure AllowDowngradeToInsecureRepositories is configured
+Acquire::AllowDowngradeToInsecureRepositories "0";
+
+// 1.2.1.15 Ensure Acquire::Check-Date is configured
+Acquire::Check-Date "true";

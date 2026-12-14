@@ -1,0 +1,44 @@
+{#- Each entry is (control, keyword, value). Rendering from a list rather than
+    writing the directives out longhand is what lets a host drop one it does
+    not own, through exorcism_ssh_omit_directives, without the file having to
+    know which tool owns it. -#}
+{%- set directives = [
+  ('', 'PubkeyAuthentication', 'yes'),
+  ('', 'PasswordAuthentication', 'no'),
+  ('', 'X11Forwarding', 'no'),
+  ('5.1.7 Ensure sshd Ciphers are configured.\n# Subtractive, like KexAlgorithms below: it removes the CBC ciphers the\n# benchmark names as weak, and chacha20-poly1305, whose presence the audit\n# flags for manual review of CVE-2023-48795. AES-CTR and AES-GCM remain', 'Ciphers', '-3des-cbc,aes128-cbc,aes192-cbc,aes256-cbc,chacha20-poly1305@openssh.com'),
+  ('5.1.8 Ensure sshd ClientAliveInterval and ClientAliveCountMax are configured', 'ClientAliveInterval', '300'),
+  ('5.1.8 Ensure sshd ClientAliveInterval and ClientAliveCountMax are configured', 'ClientAliveCountMax', '2'),
+  ('5.1.9 Ensure sshd DisableForwarding is enabled', 'DisableForwarding', (exorcism_ssh_disable_forwarding | bool) | ternary('yes', 'no')),
+  ('5.1.10 Ensure sshd GSSAPIAuthentication is disabled', 'GSSAPIAuthentication', 'no'),
+  ('5.1.11 Ensure sshd HostbasedAuthentication is disabled', 'HostbasedAuthentication', 'no'),
+  ('5.1.12 Ensure sshd IgnoreRhosts is enabled', 'IgnoreRhosts', 'yes'),
+  ('5.1.13, 5.1.14 Ensure sshd KexAlgorithms is configured.\n# One line for both controls, because sshd honours only the first KexAlgorithms\n# it reads. Subtractive, the form CIS gives for 5.1.13: it removes the three\n# algorithms the benchmark names as weak and leaves OpenSSH\'s own defaults,\n# which since 9.9 include both post-quantum algorithms 5.1.14 audits for. An\n# absolute list would pin the set and drop any post-quantum algorithm a later\n# OpenSSH adds', 'KexAlgorithms', '-diffie-hellman-group1-sha1,diffie-hellman-group14-sha1,diffie-hellman-group-exchange-sha1'),
+  ('5.1.15 Ensure sshd LoginGraceTime is configured', 'LoginGraceTime', '60s'),
+  ('5.1.16 Ensure sshd LogLevel is configured', 'LogLevel', 'INFO'),
+  ('5.1.17 Ensure sshd MACs are configured.\n# Subtractive, removing exactly the MACs the benchmark names as weak, which is\n# the form CIS Ubuntu 26.04 v1.0.0 gives. The encrypt-then-MAC variants remain, because\n# OpenSSH 9.6 addresses CVE-2023-48795 with strict key exchange. hmac-sha1\n# remains too: the weak list names hmac-sha1-96, not hmac-sha1, and the\n# benchmark notes count HMAC-SHA1 among the FIPS 140 approved MACs', 'MACs', '-hmac-md5,hmac-md5-96,hmac-ripemd160,hmac-sha1-96,umac-64@openssh.com,hmac-md5-etm@openssh.com,hmac-md5-96-etm@openssh.com,hmac-ripemd160-etm@openssh.com,hmac-sha1-96-etm@openssh.com,umac-64-etm@openssh.com,umac-128-etm@openssh.com'),
+  ('5.1.18 Ensure sshd MaxAuthTries is configured', 'MaxAuthTries', '3'),
+  ('5.1.19 Ensure sshd MaxSessions is configured', 'MaxSessions', '10'),
+  ('5.1.20 Ensure sshd MaxStartups is configured', 'MaxStartups', '10:30:60'),
+  ('5.1.21 Ensure sshd PermitEmptyPasswords is disabled', 'PermitEmptyPasswords', 'no'),
+  ('5.1.22 Ensure sshd PermitRootLogin is disabled', 'PermitRootLogin', 'no'),
+  ('5.1.23 Ensure sshd PermitUserEnvironment is disabled', 'PermitUserEnvironment', 'no'),
+  ('5.1.24 Ensure sshd UsePAM is enabled', 'UsePAM', 'yes'),
+  ('1.6.5 Ensure sshd warning Banner is configured', 'Banner', '/etc/issue.net'),
+] -%}
+# Custom SSH configurations
+{# An empty list omits the directive entirely, which permits all users.
+   Emitting it with no arguments would instead deny everyone. CIS 5.1.5 is
+   satisfied by any one of AllowUsers, AllowGroups, DenyUsers or DenyGroups. #}
+{% for keyword, members in [('AllowUsers', exorcism_ssh_allow_users), ('AllowGroups', exorcism_ssh_allow_groups)] %}
+{% if members | length > 0 and keyword not in exorcism_ssh_omit_directives %}
+# 5.1.5 Ensure sshd access is configured
+{{ keyword }} {{ members | join(' ') }}
+{% endif %}
+{% endfor %}
+{% for control, keyword, value in directives if keyword not in exorcism_ssh_omit_directives %}
+{% if control %}
+# {{ control }}
+{% endif %}
+{{ keyword }} {{ value }}
+{% endfor %}

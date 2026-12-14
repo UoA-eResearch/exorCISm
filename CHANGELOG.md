@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0 - 2026-12-14
+
+### Added
+
+- Add the ubuntu2604 role, which applies the CIS Ubuntu Linux 26.04 LTS Benchmark v1.0.0
+
 ## 0.8.0 - 2026-12-11
 
 ### Fixed

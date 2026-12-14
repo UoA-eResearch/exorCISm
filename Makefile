@@ -2,13 +2,17 @@ SHELL := /bin/bash
 
 NAMESPACE := uoa_eresearch
 COLLECTION := exorcism
-PLAYBOOK := $(NAMESPACE).$(COLLECTION).ubuntu2404
+# The role and playbook to test, named for the Ubuntu release it hardens
+TARGET ?= ubuntu2404
+PLAYBOOK := $(NAMESPACE).$(COLLECTION).$(TARGET)
+# ubuntu2604 becomes 26.04, the tag of the image the test container is built from
+UBUNTU_VERSION := $(shell echo $(TARGET) | sed -E 's/^ubuntu([0-9]{2})([0-9]{2})$$/\1.\2/')
 VERSION := $(shell awk '/^version:/ { print $$2; exit }' galaxy.yml)
 
 DIST_DIR := dist
 COLLECTIONS_DIR := $(DIST_DIR)/collections
 TARBALL := $(DIST_DIR)/$(NAMESPACE)-$(COLLECTION)-$(VERSION).tar.gz
-CONTAINER := $(COLLECTION)-test
+CONTAINER := $(COLLECTION)-test-$(TARGET)
 
 PYTHON ?= 3.12
 ANSIBLE_CORE ?= 2.21.*
@@ -27,7 +31,7 @@ build: ## Build the collection tarball into dist/
 
 ##@ TEST
 .PHONY: test
-test: build ## Dry run the role in a throwaway Ubuntu 24.04 container
+test: build ## Dry run the TARGET role (default ubuntu2404) in a throwaway Ubuntu container
 	@rm -rf $(COLLECTIONS_DIR)
 	# Name the tarball rather than glob it, because dist/ keeps every version
 	# ever built and a glob asks galaxy to resolve all of them at once.
@@ -36,7 +40,7 @@ test: build ## Dry run the role in a throwaway Ubuntu 24.04 container
 	# a no-op and the playbook or the docker connection plugin is then not found.
 	$(UV_ANSIBLE) ansible-galaxy collection install $(TARBALL) -p $(COLLECTIONS_DIR) --force
 	$(UV_ANSIBLE) ansible-galaxy collection install community.docker -p $(COLLECTIONS_DIR) --force
-	docker build --quiet --tag $(CONTAINER) tests
+	docker build --quiet --build-arg UBUNTU_VERSION=$(UBUNTU_VERSION) --tag $(CONTAINER) tests
 	-@docker rm --force $(CONTAINER) >/dev/null 2>&1
 	docker run --detach --name $(CONTAINER) --privileged --cgroupns=host \
 		--volume /sys/fs/cgroup:/sys/fs/cgroup:rw $(CONTAINER) >/dev/null

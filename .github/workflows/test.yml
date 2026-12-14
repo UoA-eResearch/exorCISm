@@ -11,10 +11,21 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        target: [ubuntu2404, ubuntu2604]
         # The declared floor, the release where the templating rewrite most often
         # breaks collections, and current. Wildcards track patch releases.
         ansible-core: ["2.16.*", "2.19.*", "2.21.*"]
+        # Ubuntu 26.04 ships Python 3.14, which ansible-core supports as a target
+        # from 2.20, the version Ubuntu 26.04 packages, so that is its floor
+        exclude:
+          - target: ubuntu2604
+            ansible-core: "2.16.*"
+          - target: ubuntu2604
+            ansible-core: "2.19.*"
+        include:
+          - target: ubuntu2604
+            ansible-core: "2.20.*"
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-      - run: make test ANSIBLE_CORE=${{ matrix.ansible-core }}
+      - run: make test TARGET=${{ matrix.target }} ANSIBLE_CORE=${{ matrix.ansible-core }}

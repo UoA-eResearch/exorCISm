@@ -1,0 +1,12 @@
+---
+# Accounts permitted to log in over SSH. Empty omits AllowUsers, permitting all
+exorcism_ssh_allow_users: []
+
+# Applies sshd DisableForwarding
+exorcism_ssh_disable_forwarding: true
+
+# Groups permitted to log in over SSH. Empty omits AllowGroups
+exorcism_ssh_allow_groups: []
+
+# Directives the role will not write, for a host where another tool owns them
+exorcism_ssh_omit_directives: []

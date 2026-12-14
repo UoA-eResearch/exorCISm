@@ -1,0 +1,2 @@
+# 5.2.2 Ensure sudo commands use pty
+Defaults use_pty

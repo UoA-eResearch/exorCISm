@@ -1,0 +1,9 @@
+---
+# 2.1.2. purge, mask or keep avahi-daemon
+exorcism_avahi_action: "{{ 'purge' if exorcism_remove_avahi | default(true) | bool else 'keep' }}"
+
+# 2.1.19. purge, mask or keep apache2 and nginx
+exorcism_web_server_action: "{{ 'purge' if exorcism_remove_web_server | default(true) | bool else 'keep' }}"
+
+# 2.1.11. purge, mask or keep cups
+exorcism_print_server_action: "{{ 'purge' if exorcism_remove_print_server | default(true) | bool else 'keep' }}"

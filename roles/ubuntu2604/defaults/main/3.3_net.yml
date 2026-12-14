@@ -1,0 +1,16 @@
+---
+# Packet forwarding. Hosts that route traffic need 1
+exorcism_ipv4_ip_forward: 0
+exorcism_ipv6_forwarding: 0
+
+# Routing of 127.0.0.0/8 traffic arriving from outside. Kubernetes nodes need 1
+exorcism_ipv4_route_localnet: 0
+
+# Reverse path filtering. 1 is strict mode, 2 is loose
+exorcism_rp_filter: 1
+
+# Whether to accept IPv6 router advertisements
+exorcism_ipv6_accept_ra: 0
+
+# Interfaces that accept router advertisements whatever the value above
+exorcism_ipv6_accept_ra_interfaces: []

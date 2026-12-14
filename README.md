@@ -4,13 +4,14 @@
 
 CIS Benchmark hardening, packaged as one Ansible role per operating system target. 
 
-The collection is `uoa_eresearch.exorcism`, and the role for Ubuntu 24.04 LTS is `ubuntu2404`. Running the role with its shipped defaults gives a sensibly hardened host. It does not implement every CIS control, because some of them break working systems. Controls that carry that risk are opt-in, and everything the role cannot guess is a variable you supply.
+The collection is `uoa_eresearch.exorcism`. The `ubuntu2404` role applies the CIS Ubuntu Linux 24.04 LTS Benchmark v2.0.0, and the `ubuntu2604` role applies the CIS Ubuntu Linux 26.04 LTS Benchmark v1.0.0. The examples below use `ubuntu2404`; use `ubuntu2604` for a 26.04 host. Running the role with its shipped defaults gives a sensibly hardened host. It does not implement every CIS control, because some of them break working systems. Controls that carry that risk are opt-in, and everything the role cannot guess is a variable you supply.
 
 ## Requirements
 
 - ansible-core 2.16 or later, which is the version Ubuntu 24.04 packages
+- ansible-core 2.20 or later for `ubuntu2604`, which is the version Ubuntu 26.04 packages, because earlier versions do not support its Python 3.14
 
-Every change is tested against ansible-core 2.16, 2.19 and 2.21. Older versions may work and are not checked, so `ansible-galaxy` warns and continues on those.
+Every change is tested against ansible-core 2.16, 2.19 and 2.21 on Ubuntu 24.04, and 2.20 and 2.21 on Ubuntu 26.04. Older versions may work and are not checked, so `ansible-galaxy` warns and continues on those.
 
 ## Install
 
@@ -21,7 +22,7 @@ ansible-galaxy collection install git+https://github.com/UoA-eResearch/exorCISm.
 That tracks the default branch. Pin to a release instead, so an upstream change cannot alter what a host gets on the next run.
 
 ```sh
-ansible-galaxy collection install git+https://github.com/UoA-eResearch/exorCISm.git,v0.8.0
+ansible-galaxy collection install git+https://github.com/UoA-eResearch/exorCISm.git,v0.9.0
 ```
 
 To pin it in a project, put the same reference in `requirements.yml` and install with `ansible-galaxy collection install -r requirements.yml`.
@@ -30,7 +31,7 @@ To pin it in a project, put the same reference in `requirements.yml` and install
 collections:
   - name: https://github.com/UoA-eResearch/exorCISm.git
     type: git
-    version: v0.8.0
+    version: v0.9.0
 ```
 
 ## Quick start
@@ -81,13 +82,15 @@ Every variable is optional. Running the role with none set still hardens the hos
 | `exorcism_banner_text` | the CIS warning | Your compliance scanner compares the login banners against its own text, as Tenable does, or the site has its own wording |
 | `exorcism_cron_allow_extra_users` | `[]` | Users other than root need `crontab`. Without this only root can edit a crontab, although jobs root installs for a user still run |
 | `exorcism_restrict_motd_files` | `true` | You want to keep Ubuntu's dynamic message of the day. Set `false` |
-| `exorcism_sudoers_dropin` | `true` | Another tool manages `/etc/sudoers.d` and removes files it did not write, as Puppet's sudo module does. Set `false`, and have that tool set `use_pty` and a sudo log file. su stays restricted |
+| `exorcism_sudoers_dropin` | `true` | Another tool manages `/etc/sudoers.d` and removes files it did not write, as Puppet's sudo module does. Set `false`, and have that tool set `use_pty`, and on 24.04 a sudo log file. su stays restricted |
+| `exorcism_apt_https` | `false` | 26.04 only. Your mirrors serve HTTPS, and you want 1.2.1.10 and 1.2.1.11 to pass. Set `true` to rewrite `http://` repository URIs |
+| `exorcism_ipv4_route_localnet` | `0` | 26.04 only. The host is a Kubernetes node, where kube-proxy needs it for NodePorts on localhost. Set `1` |
 
 For a worked example covering these in context, see [playbooks/ubuntu2404_example.yml](playbooks/ubuntu2404_example.yml). For the complete reference of every variable, with types, defaults and permitted values, run `ansible-doc -t role uoa_eresearch.exorcism.ubuntu2404`.
 
 Variables fall into three kinds. Some are values the role cannot guess. Some are controls applied by default that you turn off when one breaks something. The rest are extra hardening left off by default because it can break a working system.
 
-Four sections are off by default and are enabled per host. Set `exorcism_section_1_3_apparmor_enabled` to apply AppArmor, which confines applications by profile and blocks one whose profile does not match how you run it. Set `exorcism_section_1_4_bootloader_enabled`, with a hash from `grub-mkpasswd-pbkdf2` in `exorcism_grub_password_hash`, to password-protect editing GRUB boot entries; the host still boots unattended. Set `exorcism_section_4_4_firewall_enabled` to let the role own the host's iptables rulesets, after reading the rules it writes, because a default-DROP policy applied without review can cut the host off. CIS v2.0.0 audits ufw only, so a compliance scan does not credit those rules. Set `exorcism_section_6_3_integrity_enabled` to install AIDE, whose first run builds a database of every file it watches and takes minutes to hours.
+Four sections are off by default and are enabled per host. Set `exorcism_section_1_3_apparmor_enabled` to apply AppArmor, which confines applications by profile and blocks one whose profile does not match how you run it. Set `exorcism_section_1_4_bootloader_enabled`, with a hash from `grub-mkpasswd-pbkdf2` in `exorcism_grub_password_hash`, to password-protect editing GRUB boot entries; the host still boots unattended. Set `exorcism_section_4_4_firewall_enabled` to let the role own the host's iptables rulesets, after reading the rules it writes, because a default-DROP policy applied without review can cut the host off. Both benchmarks audit ufw only, so a compliance scan does not credit those rules. Set `exorcism_section_6_3_integrity_enabled` to install AIDE, whose first run builds a database of every file it watches and takes minutes to hours.
 
 GDM configuration is on by default but applies only where GDM is installed, so a headless host is unaffected.
 

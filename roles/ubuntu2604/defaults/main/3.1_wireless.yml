@@ -1,0 +1,6 @@
+---
+# 3.1.2. Make every wireless driver the running kernel ships unloadable
+exorcism_disable_wireless: true
+
+# 3.1.3. Stop and mask bluetooth.service
+exorcism_disable_bluetooth: true

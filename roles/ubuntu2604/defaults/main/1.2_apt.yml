@@ -1,0 +1,5 @@
+---
+# 1.2.1.10, 1.2.1.11. Rewrite http:// repository URIs to https://. Off by
+# default, because a mirror or caching proxy that does not serve HTTPS then
+# stops apt working
+exorcism_apt_https: false

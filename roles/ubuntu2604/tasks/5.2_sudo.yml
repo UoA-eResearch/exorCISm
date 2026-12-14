@@ -1,0 +1,43 @@
+---
+# No .conf suffix: sudo ignores every file in /etc/sudoers.d whose name
+# contains a dot, so a suffixed file is written and never applied, while the
+# audit greps /etc/sudoers.d by path and matches it regardless, reporting the
+# control as passing. Validated with visudo, because a malformed file here
+# locks everyone out of root.
+#
+# Ubuntu 26.04 runs sudo-rs, which uses a pty without being told to, and CIS
+# still asks for the explicit line. There is no logfile line for 5.2.3:
+# sudo-rs has no such setting, and its visudo rejects the file if it is there.
+# CIS Ubuntu 26.04 v1.0.0 passes 5.2.3 on sudo-rs when sudo events reach
+# journald or syslog, which a stock host already does through the authpriv
+# rule that writes /var/log/auth.log.
+- name: 5.2.2 Ensure sudo commands use pty
+  ansible.builtin.copy:
+    src: 90-sudo
+    dest: /etc/sudoers.d/90-sudo
+    owner: root
+    group: root
+    mode: "0440"
+    force: true
+    validate: visudo -cf %s
+  when: exorcism_sudoers_dropin
+  tags: 5.2_sudo
+
+- name: 5.2.7 Ensure access to the su command is restricted (create group)
+  ansible.builtin.group:
+    name: "{{ exorcism_su_group }}"
+    state: present
+  tags: 5.2_sudo
+
+# Directly after pam_rootok, which is where the shipped file places its own
+# commented pam_wheel lines, so su refuses before prompting for a password
+# rather than after the common-auth stack has run
+- name: 5.2.7 Ensure access to the su command is restricted (pam_wheel)
+  ansible.builtin.lineinfile:
+    path: /etc/pam.d/su
+    regexp: '^\s*auth\s+(required|requisite)\s+pam_wheel\.so\b'
+    line: "auth required pam_wheel.so use_uid group={{ exorcism_su_group }}"
+    insertafter: '^\s*auth\s+sufficient\s+pam_rootok\.so'
+    create: false
+    backup: true
+  tags: 5.2_sudo
